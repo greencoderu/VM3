@@ -62,127 +62,116 @@ if(vRequest::getInt('print',false)){ ?>
 <!--Указывается схема Product.-->
 
 <div class="productdetails-view productdetails">
+	<?php
+	// Выносим H1 и вступительный абзац на всю ширину над фото и таблицей
+	$desc = explode('<hr id="system-readmore" />', $this->product->product_desc);
+	if (!empty($desc[1])) { ?>
+		<div class="product-description description_top">
+			<?php echo $desc[0]; ?>
+		</div>
+	<?php } ?>
 
-    <div class="vm-product-wrap row">
-	
-	
-		<div class="vm-product-media-img col-sm-5">
-		<div class="customfields">
-		<?php //echo shopFunctionsF::renderVmSubLayout('customfields',array('product'=>$this->product,'position'=>'custom')); ?>
-		<?php //echo shopFunctionsF::renderVmSubLayout('customfields',array('product'=>$product,'position'=>'custom')); ?></div>
-			<?php
-			echo $this->loadTemplate('images');
-
-			$count_images = count ($this->product->images);
-			if ($count_images > 1) {
-				echo $this->loadTemplate('images_additional');
-			}
-			?>
-		</div> <!--/.col-sm-5-->
-
+	<div class="vm-product-wrap row">
+		<!-- Левая колонка: Фото -->
+<div class="vm-product-media-img col-sm-5">
+    <?php
+    echo $this->loadTemplate('images');
+    if (count($this->product->images) > 1) {
+        echo $this->loadTemplate('images_additional');
+    }
+    ?>
+    <?php
+    // Модуль «Дисклеймер о фото» (кастомная позиция: photo_disclaimer)
+    $photoDisclaimerModules = JModuleHelper::getModules('photo_disclaimer');
+    if (!empty($photoDisclaimerModules)) {
+        $attribs['style'] = 'none';
+        foreach ($photoDisclaimerModules as $module) {
+            echo JModuleHelper::renderModule($module, $attribs);
+        }
+    }
+    ?>
+</div>
+		<!-- Правая колонка: Таблица ростовок и цен -->
 		<div class="vm-product-details-inner col-sm-7">
-		<?php
-                      $desc = explode('<hr id="system-readmore" />', $this->product->product_desc);
-                       if($desc[1]){ ?>
-                        <div class="product-description description_top"><?php echo $desc[0]; ?></div>                    
-                         <?php } else { ?>
-                          <?php } ?> 
-		<?php echo shopFunctionsF::renderVmSubLayout('customfields',array('product'=>$this->product,'position'=>'normal')); ?>
-			<div class="not_del"><?php //echo vmText::_('COM_VIRTUEMART_PRODUCT__NOT_DELIVER');?>
-				 <?php jimport( 'joomla.application.module.helper' ); 
-                       $modules = JModuleHelper::getModules( '1-product-position');  
-                       $attribs['style'] = 'xhtml'; 
-                       foreach($modules as $module){echo JModuleHelper::renderModule($module, $attribs);} 
-                 ?>
-				 </div>
-			<div class="vm-product-title">
-				<div class="pull-left">
-					<?php // Product Title   ?>
-					 
-						    <?php // Product Title END   ?>
-					 <?php echo shopFunctionsF::renderVmSubLayout('rating',array('showRating'=>$this->showRating,'product'=>$this->product)); ?>
-				</div> 
-				<div class="pull-right">
-				    <div class="price-right">
-				    	<?php echo shopFunctionsF::renderVmSubLayout('prices',array('product'=>$this->product,'currency'=>$this->currency)); ?> 
-				   	</div>
-				</div>
-				<div class="clearfix"></div>
-			</div>
 
-		    <?php echo $this->product->event->afterDisplayTitle ?>
+	<?php echo shopFunctionsF::renderVmSubLayout('customfields', array('product'=>$this->product, 'position'=>'ontop')); ?>
 
-			<?php
-			if (is_array($this->productDisplayShipments)) {
-				echo '<div class="vm-product-shipments">';
-			    foreach ($this->productDisplayShipments as $productDisplayShipment) {
-					echo '<div class="vm-product-shipment">';
-					echo $productDisplayShipment . '<br />';
-					echo '</div>';
-			    }
-				echo '</div>';
-			}
-			if (is_array($this->productDisplayPayments)) {
-			    foreach ($this->productDisplayPayments as $productDisplayPayment) {
-					echo $productDisplayPayment . '<br />';
-			    }
-			}
-
-			//In case you are not happy using everywhere the same price display fromat, just create your own layout
-			//in override /html/fields and use as first parameter the name of your file
-			//echo shopFunctionsF::renderVmSubLayout('prices',array('product'=>$this->product,'currency'=>$this->currency)); ?> 
-
-			<?php
-
-			echo shopFunctionsF::renderVmSubLayout('customfields',array('product'=>$this->product,'position'=>'ontop'));
-		    ?>
+	<?php // 1. Статус наличия и дата поступления (над таблицей) ?>
+	<div class="product-stock-status">
+		<?php if (!empty($this->product->product_availability)) { ?>
 			<div class="avstat">
-                        <?php if($product->product_availability){
-                            $availPathImage = VmConfig::get('assets_general_path') . 'images/availability/' . $product->product_availability;
-                            echo file_exists(JPATH_BASE.DS.$availPathImage)? JHTML::image(JURI::root().$availPathImage, $product->product_availability, array('class' => 'availability')) : JText::_($product->product_availability); 
-                        } 
-                        ?>
-                    </div>  
-
-					<?php
-			// Availability
-			$stockhandle = VmConfig::get('stockhandle', 'none');
-			$product_available_date = substr($this->product->product_available_date,0,10);
-			$current_date = date("Y-m-d");
-			if (($this->product->product_in_stock - $this->product->product_ordered) < 1) {
-				if ($product_available_date != '0000-00-00' and $current_date < $product_available_date) {
-				?>	<div class="availability">
-						<?php echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABLE_DATE') .': '. JHTML::_('date', $this->product->product_available_date, JText::_('DATE_FORMAT_LC')); ?>
-					</div>
 				<?php
-				} else if ($stockhandle == 'risetime' and VmConfig::get('rised_availability') and empty($this->product->product_availability)) {
-				?>	<div class="availability">
-					<?php echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABILITY') .': ',  (file_exists(JPATH_BASE . DS . VmConfig::get('assets_general_path') . 'images/availability/' . VmConfig::get('rised_availability'))) ? JHTML::image(JURI::root() . VmConfig::get('assets_general_path') . 'images/availability/' . VmConfig::get('rised_availability', '7d.gif'), VmConfig::get('rised_availability', '7d.gif'), array('class' => 'availability')) : JText::_(VmConfig::get('rised_availability')); ?>
-				</div>
-				<?php
-				} else if (!empty($this->product->product_availability)) {
+				$availPathImage = VmConfig::get('assets_general_path') . 'images/availability/' . $this->product->product_availability;
+				echo file_exists(JPATH_BASE . DS . $availPathImage)
+					? JHTML::image(JURI::root() . $availPathImage, $this->product->product_availability, array('class' => 'availability'))
+					: JText::_($this->product->product_availability);
 				?>
-				
+			</div>
+		<?php } ?>
+
+		<?php
+		$stockhandle = VmConfig::get('stockhandle', 'none');
+		$product_available_date = substr($this->product->product_available_date, 0, 10);
+		$current_date = date("Y-m-d");
+
+		if ($product_available_date != '0000-00-00' && $current_date < $product_available_date) { ?>
+			<div class="availability">
+				<?php echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABLE_DATE') . ': ' . JHTML::_('date', $this->product->product_available_date, JText::_('DATE_FORMAT_LC')); ?>
+			</div>
+		<?php } elseif (($this->product->product_in_stock - $this->product->product_ordered) < 1 && $stockhandle == 'risetime' && VmConfig::get('rised_availability') && empty($this->product->product_availability)) { ?>
+			<div class="availability">
 				<?php
-				}
-			}
-			else if ($product_available_date != '0000-00-00' and $current_date < $product_available_date) {
-			?>	<div class="availability">
-					<?php echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABLE_DATE') .': '. JHTML::_('date', $this->product->product_available_date, JText::_('DATE_FORMAT_LC')); ?>
-				</div>
-			<?php
-			}
-			?>  
-            <div class="availability">
-                <?php //echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABILITY') .': ', (file_exists(JPATH_BASE . DS . VmConfig::get('assets_general_path') . 'images/availability/' . $this->product->product_availability)) ? JHTML::image(JURI::root() . VmConfig::get('assets_general_path') . 'images/availability/' . $this->product->product_availability, $this->product->product_availability, array('class' => 'availability')) : JText::_($this->product->product_availability); ?>
-                </div>
+				$risedImg = VmConfig::get('assets_general_path') . 'images/availability/' . VmConfig::get('rised_availability');
+				echo JText::_('COM_VIRTUEMART_PRODUCT_AVAILABILITY') . ': ';
+				echo file_exists(JPATH_BASE . DS . $risedImg)
+					? JHTML::image(JURI::root() . $risedImg, VmConfig::get('rised_availability'), array('class' => 'availability'))
+					: JText::_(VmConfig::get('rised_availability'));
+				?>
+			</div>
+		<?php } ?>
+	</div>
+
+	<?php // 2. Таблица ростовок и цен (catproduct) ?>
+	<?php echo shopFunctionsF::renderVmSubLayout('customfields', array('product'=>$this->product, 'position'=>'normal')); ?>
+
+	<?php // 3. Инфо-плашка о бесплатной доставке и заказе через Max ?>
+	<div class="not_del">
+		<?php
+		jimport('joomla.application.module.helper');
+		$modules = JModuleHelper::getModules('1-product-position');
+		$attribs['style'] = 'xhtml';
+		foreach ($modules as $module) {
+			echo JModuleHelper::renderModule($module, $attribs);
+		}
+		?>
+	</div>
+
+	<?php // 4. Рейтинг и базовая цена «от» ?>
+	<div class="vm-product-title">
+		<div class="pull-left">
+			<?php echo shopFunctionsF::renderVmSubLayout('rating', array('showRating'=>$this->showRating, 'product'=>$this->product)); ?>
+		</div>
+		<div class="pull-right">
+			<div class="price-right">
+				<?php echo shopFunctionsF::renderVmSubLayout('prices', array('product'=>$this->product, 'currency'=>$this->currency)); ?>
+			</div>
+		</div>
+		<div class="clearfix"></div>
+	</div>
+
+	<?php
+	if (!empty($this->product->event->afterDisplayTitle)) {
+		echo is_array($this->product->event->afterDisplayTitle) ? implode('', $this->product->event->afterDisplayTitle) : $this->product->event->afterDisplayTitle;
+	}
+	?>
+
 					
     		<?php if (!empty($this->product->product_s_desc)) { ?>
-		     <h5> <?php echo JText::_('PRODUCT_SHORT_DESC');?> </h5>
+		     <div> <?php //echo JText::_('PRODUCT_SHORT_DESC');?> </div>
 			  <div class="product-short-description ">
 			    <?php
 				    /** @todo Test if content plugins modify the product description */
-				    echo nl2br($this->product->product_s_desc);
+				    //echo nl2br($this->product->product_s_desc);
 				    ?>
 		        </div>
 			   <?php } // Product Short Description END ?>
@@ -290,69 +279,69 @@ if(vRequest::getInt('print',false)){ ?>
 			// event onContentBeforeDisplay
 			echo $this->product->event->beforeDisplayContent; ?>
 
-			<div class="products-desc-tab">
+<div class="product-vertical-blocks">
 
-				<ul id="myTab" class="nav nav-tabs">
-				
-					<?php if (!empty($this->product->product_desc)) { ?>
-					<li class="active">
-					<a href="#deliver" data-toggle="tab">
-						   <?php echo vmText::_('COM_VIRTUEMART_PRODUCT_DELIVER_PAY');?>
-					  </a>
-					</li>
-				    <?php } // Product Description END ?>
+	<?php // 1. Основное описание товара ?>
+	<?php if (!empty($desc[1]) || !empty($this->product->product_desc)) { ?>
+		<div class="product-section product-section-desc" id="desc">
+			<?php if (!empty($desc[1])) { ?>
+				<div class="product-description description_bottom"><?php echo $desc[1]; ?></div>
+			<?php } else { ?>
+				<div class="product-description"><?php echo $this->product->product_desc; ?></div>
+			<?php } ?>
+		</div>
+	<?php } ?>
 
-				 	
-					
-					<li>
-					  	<a href="#desc" data-toggle="tab">
-							<?php echo vmText::_('COM_VIRTUEMART_PRODUCT_DESC_TITLE') ?>
-						 </a>
-					</li>	
-				</ul>
-			 
-				<div id="myTabContent" class="tab-content">
-                 
-				  <div class="tab-pane fade active in" id="deliver">
-			
-			 		 
-<?php
-$document    = &JFactory::getDocument();
-$renderer    = $document->loadRenderer('modules');
-$options    = array('style' => 'header'); //тут стиль вывода модуля, можно оставить как тут
-$position    = 'deliver'; //тут название позиции (ее можно задать при публикации модуля, можно просто вписать туда rand как тут)
-echo $renderer->render($position, $options, null);
-?>  				
+	<?php // 2. Модуль «Вопрос-ответ» (позиция: product-faq) ?>
+	<?php
+	jimport('joomla.application.module.helper');
+	$faqModules = JModuleHelper::getModules('product-faq');
+	if (!empty($faqModules)) {
+		$attribs['style'] = 'xhtml';
+		echo '<div class="product-section product-section-faq" id="faq">';
+		foreach ($faqModules as $module) {
+			echo JModuleHelper::renderModule($module, $attribs);
+		}
+		echo '</div>';
+	}
+	?>
+
+<div class="relatedbox">
+	<h2 class="relatedbox-title"><?php echo JText::_('VM_NG_RELATED_TREES_TITLE'); ?></h2>
+	<?php
+	echo shopFunctionsF::renderVmSubLayout('customfields', array('product'=>$this->product,'position'=>'related_products','class'=> 'product-related-products','customTitle' => false ));
+	?>
 </div>
 
-				    
-					 
-					 <div class="tab-pane fade" id="desc">
-					 <div class="title-product">
-					<?php // Product Title   ?>
-			 <h2><?php echo $this->product->product_name ?></h2>
-<?php // Product Title END   ?>
-				</div> 	
-				    	<?php if($desc[1]){ ?>
-        <div class="product-description description_bottom"><?php echo $desc[1]; ?></div>
-<?php } else { ?> <div class="product-description"> <?php echo $this->product->product_desc; ?> </div>
-<?php } ?>
-				
-					<?php if (!empty($this->product->product_desc)) { ?>
-					    
-						    
-					    </div>
-				    <?php } // Product Description END ?>
-						
-				 	 </div>			 
-				</div>
+	<?php // 3. Модуль «Доставка и оплата» (существующая позиция: deliver) ?>
+	<?php
+	$deliverModules = JModuleHelper::getModules('deliver');
+	if (!empty($deliverModules)) {
+		$attribs['style'] = 'header';
+		echo '<div class="product-section product-section-deliver" id="deliver">';
+		foreach ($deliverModules as $module) {
+			echo JModuleHelper::renderModule($module, $attribs);
+		}
+		echo '</div>';
+	}
+	?>
 
-			</div> 
-			<!--/. products-desc-tab-->
-			<div class="relatedbox"><?php 
-			echo shopFunctionsF::renderVmSubLayout('customfields',array('product'=>$this->product,'position'=>'related_products','class'=> 'product-related-products','customTitle' => true ));
+	<?php // 4. Модуль «Отзывы» (позиция: product-reviews) ?>
+	<?php
+	$reviewModules = JModuleHelper::getModules('product-reviews');
+	if (!empty($reviewModules)) {
+		$attribs['style'] = 'xhtml';
+		echo '<div class="product-section product-section-reviews" id="reviews">';
+		foreach ($reviewModules as $module) {
+			echo JModuleHelper::renderModule($module, $attribs);
+		}
+		echo '</div>';
+	}
+	?>
 
-			?></div>
+</div>
+
+			
 <?php
 		    // Product Packaging
 		    $product_packaging = '';
@@ -384,8 +373,7 @@ echo $renderer->render($position, $options, null);
 
 		</div> <!--/.col-sm-12-->
 	</div> <!--/.row-->
-<div class=sharetitle> <?php echo JText::_('SHARE_SOC');?> </div>
-<div class="ya-share2" data-services="collections,vkontakte,facebook,odnoklassniki,moimir,gplus,twitter,viber,whatsapp,skype" data-size="s"></div>
+
 		    <div class="spacer-buy-area">
 <?php // Back To Category Button
 				if ($this->product->virtuemart_category_id) {
